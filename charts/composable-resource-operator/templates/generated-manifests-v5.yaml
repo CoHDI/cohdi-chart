@@ -407,6 +407,7 @@ spec:
         kubectl.kubernetes.io/default-container: manager
     spec:
       serviceAccountName: composable-resource-operator-controller-manager
+      hostAliases: {{- toYaml .Values.global.fti_cdi.hostAliases | nindent 8 }}
       terminationGracePeriodSeconds: 10
       securityContext:
         runAsNonRoot: true
@@ -452,9 +453,7 @@ spec:
         - name: FTI_CDI_CLUSTER_ID
           value: {{ .Values.global.fti_cdi.env.CLUSTER_ID | quote }}
         - name: FTI_CDI_ENDPOINT
-        {{- with (first .Values.global.fti_cdi.hostAliases) }}
-          value: "{{ .ip }}:443"
-        {{- end }}
+          value: {{ .Values.global.fti_cdi.env.CDI_ENDPOINT | quote }}
         - name: NVIDIA_GPU_OPERATOR_NAMESPACE
           value: {{ .Values.global.common.driver.gpu.nvidia.gpuOperator.namespace | quote }}
         ports:

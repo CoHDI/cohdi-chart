@@ -19,14 +19,7 @@ spec:
         app: {{ .Values.common.name }}
     spec:
       serviceAccountName: {{ .Values.common.name }}
-      hostAliases:
-      {{- range .Values.global.fti_cdi.hostAliases }}
-        - ip: {{ .ip | quote }}
-          hostnames:
-          {{- range .hostnames }}
-            - {{ . | quote }}
-          {{- end }}
-      {{- end }}
+      hostAliases: {{- toYaml .Values.global.fti_cdi.hostAliases | nindent 8 }}
       affinity:
         nodeAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:
@@ -50,11 +43,11 @@ spec:
           imagePullPolicy: {{ .Values.common.image.pullPolicy }}
           env:
             - name: CDI_ENDPOINT
-              value: {{ .Values.global.fti_cdi.env.CDI_ENDPOINT }}
+              value: {{ .Values.global.fti_cdi.env.CDI_ENDPOINT | quote }}
             - name: CLUSTER_ID
               value: {{ .Values.global.fti_cdi.env.CLUSTER_ID | quote }}
             - name: TENANT_ID
-              value: {{ .Values.global.fti_cdi.env.TENANT_ID }}
+              value: {{ .Values.global.fti_cdi.env.TENANT_ID | quote }}
           {{- range $k, $v := .Values.fti_cdi.env }}
             - name: {{ $k }}
               value: {{ $v | quote }}

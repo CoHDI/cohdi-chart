@@ -76,6 +76,16 @@ tests:
       - contains:
           path: spec.template.spec.containers[0].env
           content:
+            name: CDI_ENDPOINT
+            value: "https://cdimgr.localdomain"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TENANT_ID
+            value: "060ea5a5-46e4-42b4-8d95-70578718d8d0"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
             name: USE_CAPI_BMH
             value: "true"
   - it: "should include correct selectors and tolerations"
@@ -137,7 +147,7 @@ tests:
             - "ex1.local"
         - ip: "222.222.222.222"
           hostnames:
-            - "ex2.local"       
+            - "ex2.local"
     documentSelector:
       path: kind
       value: Deployment
@@ -154,5 +164,3 @@ tests:
       - contains:
           path: spec.template.spec.hostAliases[1].hostnames
           content: "ex2.local"
-
-

@@ -183,6 +183,7 @@ tests:
       global:
         fti_cdi:
           env:
+            CDI_ENDPOINT: "https://cdimgr.localdomain"
             TENANT_ID: "060ea5a5-46e4-42b4-8d95-70578718d8d0"
             CLUSTER_ID: "test-cluster-uuid"
           hostAliases:
@@ -237,12 +238,52 @@ tests:
           path: spec.template.spec.containers[0].env
           content:
             name: FTI_CDI_ENDPOINT
-            value: "111.111.111.111:443"
+            value: "https://cdimgr.localdomain"
       - contains:
           path: spec.template.spec.containers[0].env
           content:
             name: NVIDIA_GPU_OPERATOR_NAMESPACE
             value: "gpu-operator"
+      - equal:
+          path: spec.template.spec.hostAliases[0].ip
+          value: "111.111.111.111"
+      - contains:
+          path: spec.template.spec.hostAliases[0].hostnames
+          content: "cdimgr.localdomain"
+
+  - it: renders controller-manager hostAliases with multiple entries and hostnames
+    set:
+      common:
+        name: composable-resource-operator
+      global:
+        fti_cdi:
+          hostAliases:
+            - ip: "111.111.111.111"
+              hostnames:
+                - "ex1.local"
+                - "ex2.local"
+            - ip: "222.222.222.222"
+              hostnames:
+                - "ex3.local"
+    documentSelector:
+      path: kind
+      value: Deployment
+    asserts:
+      - equal:
+          path: spec.template.spec.hostAliases[0].ip
+          value: "111.111.111.111"
+      - contains:
+          path: spec.template.spec.hostAliases[0].hostnames
+          content: "ex1.local"
+      - contains:
+          path: spec.template.spec.hostAliases[0].hostnames
+          content: "ex2.local"
+      - equal:
+          path: spec.template.spec.hostAliases[1].ip
+          value: "222.222.222.222"
+      - contains:
+          path: spec.template.spec.hostAliases[1].hostnames
+          content: "ex3.local"
 
   - it: renders ValidatingWebhookConfiguration with CA bundle and service
     set:
