@@ -178,7 +178,7 @@ Below is a list of items that should be updated in `values.yaml`.
 | `name`                          | Container name                             | *5   | `dynamic-device-scaler`                  |
 | `image`                         | Container image                            | *4   |                                          |
 | `SCAN_INTERVAL`                 | Interval (sec) of periodic timer events    | *4   | `"60"`                                   |
-| `DEVICE_NO_REMOVAL_DURATION`    | Time from last use of device until it can be detached | *4 | `"600"`                         |
+| `DEVICE_NO_REMOVAL_DURATION`    | Time from last use of device until it can be detached | *4 | `"900"`                         |
 | `DEVICE_NO_ALLOCATION_DURATION` | Time from last use of device to reschedule | *4   | `"60"`                                   |
 
 ```
