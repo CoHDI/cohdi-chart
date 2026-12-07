@@ -19,7 +19,9 @@ spec:
         app: {{ .Values.common.name }}
     spec:
       serviceAccountName: {{ .Values.common.name }}
-      hostAliases: {{- toYaml .Values.global.fti_cdi.hostAliases | nindent 8 }}
+      {{- with .Values.global.fti_cdi.hostAliases }}
+      hostAliases: {{- toYaml . | nindent 8 }}
+      {{- end }}
       affinity:
         nodeAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:

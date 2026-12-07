@@ -133,8 +133,7 @@
           "required": [
             "credentials",
             "env",
-            "externalCA",
-            "hostAliases"
+            "externalCA"
           ]
         }
       },

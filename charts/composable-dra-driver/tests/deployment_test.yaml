@@ -164,3 +164,14 @@ tests:
       - contains:
           path: spec.template.spec.hostAliases[1].hostnames
           content: "ex2.local"
+  - it: omits hostAliases when global.fti_cdi.hostAliases is not set
+    set:
+      global:
+        fti_cdi:
+          hostAliases: null
+    documentSelector:
+      path: kind
+      value: Deployment
+    asserts:
+      - notExists:
+          path: spec.template.spec.hostAliases

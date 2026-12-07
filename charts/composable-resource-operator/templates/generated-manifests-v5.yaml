@@ -407,7 +407,9 @@ spec:
         kubectl.kubernetes.io/default-container: manager
     spec:
       serviceAccountName: composable-resource-operator-controller-manager
-      hostAliases: {{- toYaml .Values.global.fti_cdi.hostAliases | nindent 8 }}
+      {{- with .Values.global.fti_cdi.hostAliases }}
+      hostAliases: {{- toYaml . | nindent 8 }}
+      {{- end }}
       terminationGracePeriodSeconds: 10
       securityContext:
         runAsNonRoot: true
