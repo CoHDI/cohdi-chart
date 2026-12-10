@@ -10,8 +10,8 @@ layer for CDI management and device configuration in Kubernetes.
 
 * RHOCP 4.22
 * SLES16 + RKE2 v1.35
-* RHEL10.2 + K8s v1.36
-* Ubuntu24.04 + K8s v1.36
+* RHEL10.2 + K8s v1.37
+* Ubuntu24.04 + K8s v1.37
 
 ## Prerequisite environmental information
 
@@ -22,14 +22,39 @@ The following environment is required.
 * Enable feature gate for DRADeviceBindingConditions
 * Enable feature gate for DRADeviceTaintRules
 * Enable feature gate for DRADeviceTaints
+* NVIDIA GPU Operator v26.3.3
+* DRA Driver NVIDIA GPU v0.4.1
 
 # Getting Started
 
-## Installing the GPU driver (for SLES only)
+## Installing the GPU Operator
+To install the NVIDIA GPU Operator, add the NVIDIA Helm repository.
 
-Please follow the GPU driver installation proocess.
+Run the following command to add NVIDIA Helm reposiory.
 
-- [SLES Instructions](./docs/GPU_DRIVER_SLES.md)
+```bash
+$ helm repo add nvidia https://helm.ngc.nvidia.com/nvidia && helm repo update
+```
+
+Please follow the GPU-operator installation procedure.
+- [SLES Instructions](./docs/GPU_OPERATOR_SLES.md)
+- [Ubuntu/RHEL Instructions](./docs/GPU_OPERATOR_RHEL_UBUNTU.md)
+- [RHOCP Instructions](./docs/GPU_OPERATOR_RHOCP.md)
+
+## NVIDIA DRA Driver Installation
+Install DRA in the Control Plane by referring to the following step.
+
+```bash
+$ helm install dra-driver-nvidia-gpu \
+    oci://registry.k8s.io/dra-driver-nvidia/charts/dra-driver-nvidia-gpu \
+    --version 0.4.1 \
+    --namespace dra-driver-nvidia-gpu \
+    --create-namespace \
+    --set gpuResourcesEnabledOverride=true \
+    --set maskNvidiaDriverParams=false \
+    --set nvidiaDriverRoot=/run/nvidia/driver
+```
+Verify `nvidiaDriverRoot` matches how the driver is actually installed in your environment. `/run/nvidia/driver` is correct when the GPU Operator manages the driver container (as configured above with `driver.enabled: true`). If the driver is instead installed directly on the host OS, this should be `/` instead.
 
 ## Setting the provider ID
 
@@ -47,9 +72,41 @@ providerID: fsas-cdi://be85a638-9c81-4ca7-84f7-59ae78bfd672
 Once you set the provider ID, it cannot be changed later, so please
 set it carefully.
 
+### Ubuntu example: configuring `KUBELET_EXTRA_ARGS` for provider ID
+
+On Ubuntu environments that use kubeadm, you can set the Node provider
+ID through the kubelet flag `--provider-id`.
+
+1. Edit `/etc/default/kubelet` and set `KUBELET_EXTRA_ARGS`.
+
+```bash
+sudo vi /etc/default/kubelet
+```
+
+```bash
+KUBELET_EXTRA_ARGS="--provider-id=fsas-cdi://<machine_uuid>"
+```
+
+2. Reload systemd and restart kubelet.
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl restart kubelet
+```
+
+3. Verify that the provider ID is reflected on the Node.
+
+```bash
+kubectl get node <node-name> -o jsonpath='{.spec.providerID}'
+echo
+```
+
 ## Obtain the Chart
 
 Add the CoHDI Helm repository:
+
+* Upstream Kubernetes: oci://ghcr.io/cohdi/cohdi
+* RHOCP: oci://ghcr.io/cohdi/cohdi-rhocp
 
 ```bash
 helm repo add cohdi_helm <link>
@@ -74,9 +131,10 @@ and server certificate for webhooks with OpenSSL.
 openssl genrsa -out tls.key 2048
 ```
 
-Replace the `common.webhook.server.key` value in
-`CoHDI/charts/composable-resource-operator/values.yaml` of the CoHDI
-Helm Chart with the contents of the generated `tls.key` file.
+In the main `values.yaml` file, set the `common.webhook.server.key` value of composable-resource-operator in main `values.yaml` of the CoHDI Helm Chart with the contents of the generated `tls.key` file. If value already exists, replace its current value. If value is absent, add it to the corresponding section of values.yaml.
+
+You can paste the full contents of `tls.key` directly into the
+`composable-resource-operator.common.webhook.server.key` field.
 
 2. Create a CA certificate and a server certificate
 
@@ -95,31 +153,101 @@ openssl req -x509 -key tls.key -new -sha256 -days 365 -out tls.crt \
 Note: The validity period of the certificate is set to 365 days
       (1 year).  Please update the validity period as necessary.
 
-Replace the `common.webhook.client.caBundle` and
-`common.webhook.server.crt` values in
-`CoHDI/charts/composable-resource-operator/values.yaml` of the CoHDI
-Helm Chart with the contents of the generated `tls.crt` file.
+In the main `values.yaml` file, set both `composable-resource-operator.common.webhook.client.caBundle` and `composable-resource-operator.common.webhook.server.crt` to the contents of the generated tls.crt file. If value already exists, replace its current value. If value is absent, add it to the corresponding section of values.yaml.
+
+You can paste the full contents of `tls.crt` and `tls.key` directly into both fields
+above. The mapping is:
+
+* `tls.key` -> `composable-resource-operator.common.webhook.server.key`
+* `tls.crt` -> `composable-resource-operator.common.webhook.server.crt`
+* `tls.crt` -> `composable-resource-operator.common.webhook.client.caBundle`
+
+Example (replace each placeholder with the actual file contents):
+
+```yaml
+composable-resource-operator:
+  common:
+    webhook:
+      client:
+        caBundle: |
+          <paste full tls.crt content here>
+      server:
+        crt: |
+          <paste full tls.crt content here>
+        key: |
+          <paste full tls.key content here>
+```
 
 ## Configure `values.yaml`
 
 There are some pieces of information that need to be entered by the
-user.  Update `values.yaml` with the settings.
+user. Update the main `values.yaml` file with the settings.
 
-The `values.yaml` that needs to be updated is below.
+The `values.yaml` file can be obtained with the `helm show values` command:
 
+```bash
+helm show values <link> --version 0.2.2 > values.yaml
 ```
-CoHDI/
-  values.yaml (common to all components)
-  charts/
-    composable-dra-driver/
-      values.yaml (for composable-dra-driver)
-    composable-resource-operator/
-      values.yaml (for composable-resource-operator)
-    dynamic-device-scaler/
-      values.yaml (for dynamic-device-scaler)
+For a local chart, run the following command from the directory containing
+`CoHDI`:
+```bash
+helm show values ./CoHDI > values.yaml
+```
+The main chart values.yaml file may follow the structure below. Optional sections can be omitted when they are not needed.
+```yaml
+global:          # (1) Common settings for all components
+  common:
+    ...
+  fti_cdi:       # FSAS PRIMERGY CDI settings (Optional)
+    ...
+composable-dra-driver:           # (2) composable-dra-driver settings (Optional)
+  ...
+composable-resource-operator:    # (3) composable-resource-operator settings
+  ...
+dynamic-device-scaler:           # (4) dynamic-device-scaler settings (Optional)
+  ...
+```
+Sections (2), (3), and (4) are top-level values in the main chart. They are intended to override values defined in the corresponding subcharts at the hierarchy level used by the main chart.
+If some of these sections are not present in the values.yaml, add them manually when subchart customization is required.
+
+The sections have the following purpose:
+
+* `global.common` contains settings shared by all components, including the
+  GPU definitions and the fabric ID range.
+* `fti_cdi` (optional) contains the common FSAS PRIMERGY CDI settings.
+* `composable-dra-driver` (optional) contains values used to override settings of the composable-dra-driver subchart.
+* `composable-resource-operator` contains values used to override settings of the composable-resource-operator subchart.
+* `dynamic-device-scaler` (optional) contains values used to override settings of the dynamic-device-scaler subchart.
+
+If the `composable-resource-operator` section is not present in the main values.yaml file, add it according to the following structure:
+
+```yaml
+composable-resource-operator:
+  common:
+    webhook:
+      client:
+        caBundle: |
+          -----BEGIN CERTIFICATE-----
+          <certificate>
+          -----END CERTIFICATE-----
+      server:
+        crt: |
+          -----BEGIN CERTIFICATE-----
+          <certificate>
+          -----END CERTIFICATE-----
+        key: |
+          -----BEGIN PRIVATE KEY-----
+          <private_key>
+          -----END PRIVATE KEY-----
+    managerEnv:
+      DEVICE_RESOURCE_TYPE: "DRA"
+      CDI_PROVIDER_TYPE: "FTI_CDI"
 ```
 
-Below is a list of items that should be updated in `values.yaml`.
+After updating the main `values.yaml` file, use it when installing or
+upgrading CoHDI.
+
+Below is a list of items that should be updated in the main `values.yaml` file.
 
 `fti_cdi` corresponds to FSAS's PRIMERGY CDI.
 
@@ -223,12 +351,12 @@ GPUs that will be used with the CoHDI management software.
 
 (1) The model name of the GPU registered in the CoHDI management
     software.  For FSAS's PRIMERGY CDI, you can obtain it with the
-    `cdictl spec list` command (e.g., "L40S").  
-(2) The product name of the NVIDIA GPU (e.g., "NVIDIA L40S").  
-    Reference:https://github.com/NVIDIA/open-gpu-kernel-modules  
+    `cdictl spec list` command (e.g., "L40S").
+(2) The product name of the NVIDIA GPU (e.g., "NVIDIA L40S").
+    Reference:https://github.com/NVIDIA/open-gpu-kernel-modules
 (3) A unique and arbitrary identifier for K8s (e.g., "nvidia-l40s").
     Choose an appropriate name.  It must follow the rules for DNS
-    label names.  
+    label names.
     Reference:https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#dns-label-names
 
 deviceInfo is defined as an array in the following format.
@@ -292,13 +420,45 @@ global:
           cannot-coexist-with: [1,2]
 ```
 
+### Platform specific values configuration
+For the standard CoHDI values, use the common configuration described in this README.
+
+On RHOCP, `fti_cdi` requires additional parameters:
+- For composable-dra-driver:
+  - USE_CAPI_BMH: "true"
+  - USE_CM: "true"
+  ```yaml
+  composable-dra-driver:
+    fti_cdi:
+      env:
+        USE_CAPI_BMH: "true"
+        USE_CM: "true"
+  ```
+
+- For composable-resource-operator:
+  - FTI_CDI_API_TYPE: "CM"
+
+  ```yaml
+  composable-resource-operator:
+    fti_cdi:
+      managerEnv:
+        FTI_CDI_API_TYPE: "CM"
+  ```
+These settings are required only on RHOCP.
+
 # Installation and simple operation check
 
 ## Install/Upgrade CoHDI
 
 ```bash
-helm upgrade --install cohdi . -n cohdi --create-namespace
+helm upgrade --install cohdi . \
+  --namespace cohdi \
+  --create-namespace \
+  --values values.yaml
 ```
+
+For a packaged chart, replace `./CoHDI` with the appropriate OCI chart
+reference and add `--version 0.2.2`.
 
 ## Check status
 
@@ -310,13 +470,12 @@ kubectl get pods -A
 
 Verify that the following three Pods exist and are Running.
 
-```
-$ kubectl get pods -A
+```bash
+$ kubectl get pods -A | grep composable
 NAMESPACE                             NAME                                                              READY   STATUS    RESTARTS   AGE
 composable-dra                        composable-dra-driver-b87cc77d7-7mwg9                             1/1     Running   0          112m
 composable-dra                        dds-controller-manager-c777b4f95-dxc2q                            1/1     Running   0          18m
 composable-resource-operator-system   composable-resource-operator-controller-manager-79c58887bcjbl99   1/1     Running   0          6h20m
-...
 ```
 
 To check the operation of each CoHDI Pod after installation, do the
@@ -667,18 +826,63 @@ Status:
 
 ## Uninstall
 
-If uninstalling CoHDI while there is a ComposableResource in progress,
-problems may occur.  To be safe, run the following command to confirm
-that `No resources found` is output and there is no
-ComposableResource.  Then run the uninstall command.
+Before uninstalling CoHDI, make sure that no `ComposabilityRequest` and `ComposableResource` resources remain. If you remove the Helm release while these resources remain, CRD installation might fail the next time you install CoHDI. This procedure assumes that no workload Pods are using GPUs when CoHDI is uninstalled.
 
-```
-$ kubectl get composableresource -A
-No resources found
-```
+1. Stop CDI DRA, DDS, and CRO.
 
-```bash
-helm uninstall cohdi -n cohdi
+   ```bash
+   $ kubectl scale deployment composable-dra-driver --replicas=0 -n composable-dra
+   $ kubectl scale deployment dds-controller-manager --replicas=0 -n composable-dra
+   $ kubectl scale deployment composable-resource-operator-controller-manager --replicas=0 -n composable-resource-operator-system
+   ```
+2. Verify that no `ComposableResource` resources remain.
+
+   ```bash
+   $ kubectl get composableresource
+   No resources found
+   ```
+
+   If any `ComposableResource` resources remain, remove their finalizers, and then delete the resources. Record the `name` of each `composableresource` that you delete here because you will use it in step 4.
+
+   Note: A ComposableResource resource may be present when a GPU is attached to a node. Removing the ComposableResource during CoHDI uninstallation does not detach the GPU. After the uninstallation is complete, the GPU remains attached to the node.
+
+   ```bash
+   $ kubectl patch composableresource <name> --type=json -p='[{"op":"remove","path":"/metadata/finalizers"}]'
+   $ kubectl delete composableresource <name>
+
+3. Verify that no `ComposabilityRequest` resources remain.
+
+   ```bash
+   $ kubectl get composabilityrequest
+   No resources found
+   ```
+
+   If any `ComposabilityRequest` resources remain, follow the procedure below to remove them before uninstalling CoHDI.
+   Change validating webhook configuration.
+   ```bash
+   $ kubectl get validatingwebhookconfiguration | grep composable
+   $ kubectl patch validatingwebhookconfiguration composable-resource-operator-validating-webhook-configuration --type=json -p '[{"op":"replace","path":"/webhooks/0/failurePolicy","value":"Ignore"}]'
+   ```
+   Remove their finalizers, and then delete the resources.
+   ```bash
+   $ kubectl patch composabilityrequest <name> --type=json -p='[{"op":"remove","path":"/metadata/finalizers"}]'
+   $ kubectl delete composabilityrequest <name>
+   ```
+4. Verify that no taints created during CoHDI operations remain.
+   The name of a `DeviceTaintRule` created by CRO is `<name of the ComposableResource deleted in step 2>-taint`. The taint key is `k8s.io/device-uuid`, and its value is the UUID of the target device. Use the following command to check the name, taint key, and value:
+   ```bash
+   $ kubectl get devicetaintrule -o custom-columns=NAME:.metadata.name,TAINT-KEY:.spec.taint.key,VALUE:.spec.taint.value
+   ```
+   Delete only resources whose name, taint key, and value match a `DeviceTaintRule` created for CoHDI. Do not delete any `DeviceTaintRule` resources created for purposes other than CoHDI.
+   ```bash
+   $ kubectl delete devicetaintrule <name>
+   ```
+
+5. Remove the CoHDI Helm release.
+
+   ```bash
+   $ helm uninstall cohdi -n cohdi
+   ```
 ```
 
 ## License
