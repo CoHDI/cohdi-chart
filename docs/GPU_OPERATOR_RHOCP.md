@@ -11,12 +11,12 @@ Deploy the GPU Operator in the Control Plane by following the CLI procedures des
 
 Make sure to apply the following component settings when creating the `ClusterPolicy`:
 
-driver.enabled: true
-toolkit.enabled: true
-gfd.enabled: true
-dcgm.enabled: false
-dcgmExporter.enabled: false
-devicePlugin.enabled: false
+- driver.enabled: true
+- toolkit.enabled: true
+- gfd.enabled: true
+- dcgm.enabled: false
+- dcgmExporter.enabled: false
+- devicePlugin.enabled: false
 
 These settings are required when using the NVIDIA DRA Driver.
 
@@ -31,12 +31,12 @@ $STARTING_CSV is the value obtained when creating the NVIDIA GPU Operator's subs
 
 Change the activation settings for each component as follows in clusterpolicy.json
 
-driver.enabled to be true
-toolkit.enabledto be true
-gfd.enabledto be true
-dcgm.enabled Changing to false
-dcgmExporter.enabled Changing to false
-devicePlugin.enabled Changing to false
+- driver.enabled to be true
+- toolkit.enabled to be true
+- gfd.enabledto be true
+- dcgm.enabled Changing to false
+- dcgmExporter.enabled Changing to false
+- devicePlugin.enabled Changing to false
 
 Apply ClusterPolicy.
 
