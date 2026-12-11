@@ -186,7 +186,7 @@ user. Update the main `values.yaml` file with the settings.
 The `values.yaml` file can be obtained with the `helm show values` command:
 
 ```bash
-helm show values <link> --version 0.2.2 > values.yaml
+helm show values <link> --version 0.2.3 > values.yaml
 ```
 For a local chart, run the following command from the directory containing
 `CoHDI`:
@@ -351,12 +351,12 @@ GPUs that will be used with the CoHDI management software.
 
 (1) The model name of the GPU registered in the CoHDI management
     software.  For FSAS's PRIMERGY CDI, you can obtain it with the
-    `cdictl spec list` command (e.g., "L40S").
-(2) The product name of the NVIDIA GPU (e.g., "NVIDIA L40S").
-    Reference:https://github.com/NVIDIA/open-gpu-kernel-modules
+    `cdictl spec list` command (e.g., "L40S").  
+(2) The product name of the NVIDIA GPU (e.g., "NVIDIA L40S").  
+    Reference:https://github.com/NVIDIA/open-gpu-kernel-modules  
 (3) A unique and arbitrary identifier for K8s (e.g., "nvidia-l40s").
     Choose an appropriate name.  It must follow the rules for DNS
-    label names.
+    label names.  
     Reference:https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#dns-label-names
 
 deviceInfo is defined as an array in the following format.
@@ -458,7 +458,7 @@ helm upgrade --install cohdi . \
 ```
 
 For a packaged chart, replace `./CoHDI` with the appropriate OCI chart
-reference and add `--version 0.2.2`.
+reference and add `--version 0.2.3`.
 
 ## Check status
 
