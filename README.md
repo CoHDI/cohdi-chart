@@ -883,7 +883,6 @@ Before uninstalling CoHDI, make sure that no `ComposabilityRequest` and `Composa
    ```bash
    $ helm uninstall cohdi -n cohdi
    ```
-```
 
 ## License
 [![FOSSA Status](https://app.fossa.com/api/projects/git%2Bgithub.com%2FCoHDI%2Fcohdi-chart.svg?type=large)](https://app.fossa.com/projects/git%2Bgithub.com%2FCoHDI%2Fcohdi-chart?ref=badge_large)
