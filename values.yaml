@@ -1,10 +1,6 @@
 global:
   common:
-    driver:
-      gpu:
-        nvidia:
-          gpuOperator:
-            namespace: gpu-operator
+    provider: fti_cdi
 
     configData:
       deviceInfo: |
@@ -37,28 +33,91 @@ global:
           cannot-coexist-with: [1,2]
       fabricIdRange: "[0]"
 
-  fti_cdi:
-    credentials:
-      username: "username"
-      password: "password"
-      realm: "00000000-0000-0000-0000-000000000000"
-      client_id: "cdi"
-      client_secret: "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
-
-    env:
-      CDI_ENDPOINT: "https://cdimgr.localdomain"
-      CLUSTER_ID: ""
-      TENANT_ID: "00000000-0000-0000-0000-000000000000"
-
-    externalCA:
-      certificate: |
-        -----BEGIN CERTIFICATE-----
-        @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
-        @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
-        @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
-        -----END CERTIFICATE-----
-
     hostAliases:
       - ip: 198.51.100.2
         hostnames:
-          - cdimgr.localdomain
+          - host.example.com
+
+  devices:
+    gpu:
+      nvidia:
+        gpuOperator:
+          namespace: gpu-operator
+        draDriver:
+          namespace: dra-driver-nvidia-gpu
+
+  providers:
+    fti_cdi:
+      credentials:
+        username: "username"
+        password: "password"
+        realm: "00000000-0000-0000-0000-000000000000"
+        client_id: "cdi"
+        client_secret: "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+
+      config:
+        CDI_ENDPOINT: "https://cdimgr.localdomain"
+        CLUSTER_ID: ""
+        TENANT_ID: "00000000-0000-0000-0000-000000000000"
+
+      externalCA:
+        certificate: |
+          -----BEGIN CERTIFICATE-----
+          @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+          @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+          @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+          -----END CERTIFICATE-----
+
+composable-dra-driver:
+  common:
+    env:
+      SCAN_INTERVAL: "5s"
+
+  providers:
+    fti_cdi:
+      env:
+        USE_CAPI_BMH: "false"
+        USE_CM: "false"
+
+composable-resource-operator:
+  common:
+    webhook:
+      client:
+        caBundle: |
+          -----BEGIN CERTIFICATE-----
+          @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+          @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+          @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+          -----END CERTIFICATE-----
+
+      server:
+        crt: |
+          -----BEGIN CERTIFICATE-----
+          @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+          @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+          @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+          -----END CERTIFICATE-----
+
+        key: |
+          -----BEGIN PRIVATE KEY-----
+          @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+          @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+          @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+          -----END PRIVATE KEY-----
+
+    env:
+      DEVICE_RESOURCE_TYPE: "DRA"
+      NVIDIA_GPU_OPERATOR_DRIVER_IMAGE_REPOSITORY_ALLOWLIST: "nvcr.io/nvidia/driver,registry.suse.com/third-party/nvidia/driver"
+      NVIDIA_DRA_DRIVER_KUBELET_PLUGIN_IMAGE_REPOSITORY_ALLOWLIST: "registry.k8s.io/dra-driver-nvidia/dra-driver-nvidia-gpu,nvcr.io/nvidia/dra-driver-nvidia-gpu"
+
+  providers:
+    fti_cdi:
+      env:
+        FTI_CDI_API_TYPE: "FM"
+
+dynamic-device-scaler:
+  common:
+    env:
+      SCAN_INTERVAL: "60"
+      DEVICE_NO_REMOVAL_DURATION: "900"
+      DEVICE_NO_ALLOCATION_DURATION: "60"

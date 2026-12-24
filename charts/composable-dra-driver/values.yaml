@@ -10,7 +10,8 @@ common:
   env:
     SCAN_INTERVAL: "5s"
 
-fti_cdi:
-  env:
-    USE_CAPI_BMH: "false"
-    USE_CM: "false"
+providers:
+  fti_cdi:
+    env:
+      USE_CAPI_BMH: "false"
+      USE_CM: "false"

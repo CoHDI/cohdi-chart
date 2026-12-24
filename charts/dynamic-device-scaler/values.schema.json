@@ -73,6 +73,15 @@
       },
 
       "required": ["name", "image"]
+    },
+    "providers": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "env": { "type": "object", "additionalProperties": { "type": "string" } }
+        }
+      }
     }
   }
 }

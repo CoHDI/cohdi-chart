@@ -31,12 +31,14 @@ common:
         @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
         -----END PRIVATE KEY-----
 
-  managerEnv:
+  env:
     DEVICE_RESOURCE_TYPE: "DRA"
-    CDI_PROVIDER_TYPE: "FTI_CDI"
+    NVIDIA_GPU_OPERATOR_DRIVER_IMAGE_REPOSITORY_ALLOWLIST: "nvcr.io/nvidia/driver,registry.suse.com/third-party/nvidia/driver"
+    NVIDIA_DRA_DRIVER_KUBELET_PLUGIN_IMAGE_REPOSITORY_ALLOWLIST: "registry.k8s.io/dra-driver-nvidia/dra-driver-nvidia-gpu,nvcr.io/nvidia/dra-driver-nvidia-gpu"
 
   deployPrivilegedAgent: false
 
-fti_cdi:
-  managerEnv:
-    FTI_CDI_API_TYPE: "FM"
+providers:
+  fti_cdi:
+    env:
+      FTI_CDI_API_TYPE: "FM"

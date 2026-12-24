@@ -5,36 +5,12 @@
     "global": {
       "type": "object",
       "properties": {
+        "fti_cdi": false,
         "common": {
           "type": "object",
           "properties": {
-            "driver": {
-              "type": "object",
-              "description": "Device driver configuration, organized by vendor.",
-              "properties": {
-                "gpu": {
-                  "type": "object",
-                  "properties": {
-                    "nvidia": {
-                      "type": "object",
-                      "properties": {
-                        "gpuOperator": {
-                          "type": "object",
-                          "properties": {
-                            "namespace": {
-                              "type": "string",
-                              "minLength": 1,
-                              "default": "gpu-operator",
-                              "description": "Namespace where the NVIDIA GPU Operator is deployed."
-                            }
-                          }
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            },
+            "driver": false,
+            "provider": { "type": "string", "minLength": 1 },
             "configData": {
               "type": "object",
               "description": "Device and configuration data for CDI resources.",
@@ -49,66 +25,7 @@
                 }
               },
               "required": ["fabricIdRange", "deviceInfo"]
-            }
-          },
-          "required": ["configData"]
-        },
-
-        "fti_cdi": {
-          "type": "object",
-          "properties": {
-            "credentials": {
-              "type": "object",
-              "properties": {
-                "username": { "type": "string" },
-                "password": { "type": "string" },
-                "realm": {
-                  "type": "string",
-                  "pattern": "^[0-9a-fA-F-]{36}$"
-                },
-                "client_id": { "type": "string" },
-                "client_secret": { "type": "string" }
-              },
-              "required": [
-                "username",
-                "password",
-                "realm",
-                "client_id",
-                "client_secret"
-              ]
             },
-
-            "env": {
-              "type": "object",
-              "properties": {
-                "CDI_ENDPOINT": {
-                  "type": "string",
-                  "description": "Base URL of the CDI Manager endpoint (e.g. https://cdimgr.localdomain)."
-                },
-                "CLUSTER_ID": {
-                  "type": "string",
-                  "description": "Cluster identifier. May be blank."
-                },
-                "TENANT_ID": {
-                  "type": "string",
-                  "pattern": "^[0-9a-fA-F-]{36}$",
-                  "description": "UUID of the tenant."
-                }
-              },
-              "required": ["CDI_ENDPOINT", "TENANT_ID"]
-            },
-
-            "externalCA": {
-              "type": "object",
-              "properties": {
-                "certificate": {
-                  "type": "string",
-                  "description": "PEM-encoded CA certificate."
-                }
-              },
-              "required": ["certificate"]
-            },
-
             "hostAliases": {
               "type": "array",
               "description": "Additional host aliases entries for pods.",
@@ -126,18 +43,125 @@
                   }
                 },
                 "required": ["ip", "hostnames"]
-              },
-              "minItems": 1
+              }
             }
           },
-          "required": [
-            "credentials",
-            "env",
-            "externalCA"
-          ]
+          "required": ["provider", "configData"]
+        },
+        "devices": {
+          "type": "object",
+          "required": ["gpu"],
+          "properties": {
+            "gpu": {
+              "type": "object",
+              "required": ["nvidia"],
+              "properties": {
+                "nvidia": {
+                  "type": "object",
+                  "required": ["gpuOperator", "draDriver"],
+                  "properties": {
+                    "gpuOperator": {
+                      "type": "object",
+                      "required": ["namespace"],
+                      "properties": {
+                        "namespace": { "type": "string", "minLength": 1 }
+                      }
+                    },
+                    "draDriver": {
+                      "type": "object",
+                      "required": ["namespace"],
+                      "properties": {
+                        "namespace": { "type": "string", "minLength": 1 }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "providers": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "config": { "type": "object", "additionalProperties": { "type": "string" } }
+            }
+          }
         }
       },
-      "required": ["common", "fti_cdi"]
+      "required": ["common", "devices", "providers"],
+      "if": {
+        "properties": {
+          "common": { "properties": { "provider": { "const": "fti_cdi" } } }
+        }
+      },
+      "then": {
+        "properties": {
+          "providers": {
+            "required": ["fti_cdi"],
+            "properties": {
+              "fti_cdi": {
+                "type": "object",
+                "properties": {
+                  "credentials": {
+                    "type": "object",
+                    "properties": {
+                      "username": { "type": "string" },
+                      "password": { "type": "string" },
+                      "realm": {
+                        "type": "string",
+                        "pattern": "^[0-9a-fA-F-]{36}$"
+                      },
+                      "client_id": { "type": "string" },
+                      "client_secret": { "type": "string" }
+                    },
+                    "required": [
+                      "username",
+                      "password",
+                      "realm",
+                      "client_id",
+                      "client_secret"
+                    ]
+                  },
+
+                  "config": {
+                    "type": "object",
+                    "properties": {
+                      "CDI_ENDPOINT": {
+                        "type": "string",
+                        "description": "Base URL of the CDI Manager endpoint (e.g. https://cdimgr.localdomain)."
+                      },
+                      "CLUSTER_ID": {
+                        "type": "string",
+                        "description": "Cluster identifier. May be blank."
+                      },
+                      "TENANT_ID": {
+                        "type": "string",
+                        "pattern": "^[0-9a-fA-F-]{36}$",
+                        "description": "UUID of the tenant."
+                      }
+                    },
+                    "required": ["CDI_ENDPOINT", "TENANT_ID"]
+                  },
+
+                  "externalCA": {
+                    "type": "object",
+                    "properties": {
+                      "certificate": {
+                        "type": "string",
+                        "description": "PEM-encoded CA certificate."
+                      }
+                    },
+                    "required": ["certificate"]
+                  }
+                },
+                "required": ["credentials", "config", "externalCA"]
+              }
+            }
+          }
+        }
+      }
     }
   },
   "required": ["global"]

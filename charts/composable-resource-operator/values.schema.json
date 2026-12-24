@@ -4,10 +4,12 @@
   "type": "object",
   "additionalProperties": true,
   "properties": {
+    "fti_cdi": false,
     "common": {
       "type": "object",
       "additionalProperties": true,
       "properties": {
+        "managerEnv": false,
         "name": {
           "type": "string",
           "description": "Name of the operator deployment or release.",
@@ -77,7 +79,7 @@
           },
           "required": ["client", "server"]
         },
-        "managerEnv": {
+        "env": {
           "type": "object",
           "description": "Environment variables injected into the manager container.",
           "additionalProperties": { "type": "string" },
@@ -85,10 +87,6 @@
             "DEVICE_RESOURCE_TYPE": {
               "type": "string",
               "description": "Specifies the DRA device resource type."
-            },
-            "CDI_PROVIDER_TYPE": {
-              "type": "string",
-              "description": "Defines the CDI provider type."
             }
           }
         },
@@ -98,19 +96,30 @@
           "description": "Whether to deploy a privileged DaemonSet agent for enhanced host-level operations."
         }
       },
-      "required": ["name", "image", "webhook", "managerEnv"]
+      "required": ["name", "image", "webhook"]
     },
-    "fti_cdi": {
+    "providers": {
       "type": "object",
-      "additionalProperties": true,
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "env": { "type": "object", "additionalProperties": { "type": "string" } }
+        }
+      },
       "properties": {
-        "managerEnv": {
+        "fti_cdi": {
           "type": "object",
-          "additionalProperties": { "type": "string" },
+          "additionalProperties": true,
           "properties": {
-            "FTI_CDI_API_TYPE": {
-              "type": "string",
-              "description": "Defines the API type for the FTI CDI."
+            "env": {
+              "type": "object",
+              "additionalProperties": { "type": "string" },
+              "properties": {
+                "FTI_CDI_API_TYPE": {
+                  "type": "string",
+                  "description": "Defines the API type for the FTI CDI."
+                }
+              }
             }
           }
         }
