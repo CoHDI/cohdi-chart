@@ -5,6 +5,7 @@
   "additionalProperties": true,
 
   "properties": {
+    "fti_cdi": false,
     "common": {
       "type": "object",
       "additionalProperties": true,
@@ -66,28 +67,39 @@
       }
     },
 
-    "fti_cdi": {
+    "providers": {
       "type": "object",
-      "additionalProperties": true,
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "env": { "type": "object", "additionalProperties": { "type": "string" } }
+        }
+      },
       "properties": {
-        "env": {
+        "fti_cdi": {
           "type": "object",
-          "description": "Environment variables for the fti_cdi component.",
-          "additionalProperties": {
-            "type": "string"
-          },
+          "additionalProperties": true,
           "properties": {
-            "USE_CAPI_BMH": {
-              "type": "string",
-              "enum": ["true", "false"],
-              "default": "false",
-              "description": "Enable or disable CAPI BareMetalHost integration."
-            },
-            "USE_CM": {
-              "type": "string",
-              "enum": ["true", "false"],
-              "default": "false",
-              "description": "Enable or disable Cluster Manager integration."
+            "env": {
+              "type": "object",
+              "description": "Environment variables for the fti_cdi component.",
+              "additionalProperties": {
+                "type": "string"
+              },
+              "properties": {
+                "USE_CAPI_BMH": {
+                  "type": "string",
+                  "enum": ["true", "false"],
+                  "default": "false",
+                  "description": "Enable or disable CAPI BareMetalHost integration."
+                },
+                "USE_CM": {
+                  "type": "string",
+                  "enum": ["true", "false"],
+                  "default": "false",
+                  "description": "Enable or disable Cluster Manager integration."
+                }
+              }
             }
           }
         }

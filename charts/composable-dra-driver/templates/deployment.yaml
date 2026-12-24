@@ -19,7 +19,7 @@ spec:
         app: {{ .Values.common.name }}
     spec:
       serviceAccountName: {{ .Values.common.name }}
-      {{- with .Values.global.fti_cdi.hostAliases }}
+      {{- with .Values.global.common.hostAliases }}
       hostAliases: {{- toYaml . | nindent 8 }}
       {{- end }}
       affinity:
@@ -43,20 +43,23 @@ spec:
         - name: {{ .Values.common.name }}
           image: {{ printf "%s/%s:%s" .Values.common.image.registry .Values.common.image.repository .Values.common.image.tag | quote }}
           imagePullPolicy: {{ .Values.common.image.pullPolicy }}
+          {{- $env := mergeOverwrite (dict) (.Values.common.env | default dict) }}
+          {{- if eq .Values.global.common.provider "fti_cdi" }}
+            {{- with .Values.global.providers.fti_cdi.config }}
+              {{- $_ := set $env "CDI_ENDPOINT" .CDI_ENDPOINT }}
+              {{- $_ := set $env "TENANT_ID" .TENANT_ID }}
+              {{- if hasKey . "CLUSTER_ID" }}
+                {{- $_ := set $env "CLUSTER_ID" .CLUSTER_ID }}
+              {{- end }}
+            {{- end }}
+          {{- end }}
+          {{- with mergeOverwrite $env
+              ((index (.Values.providers | default dict) .Values.global.common.provider | default dict).env | default dict) }}
           env:
-            - name: CDI_ENDPOINT
-              value: {{ .Values.global.fti_cdi.env.CDI_ENDPOINT | quote }}
-            - name: CLUSTER_ID
-              value: {{ .Values.global.fti_cdi.env.CLUSTER_ID | quote }}
-            - name: TENANT_ID
-              value: {{ .Values.global.fti_cdi.env.TENANT_ID | quote }}
-          {{- range $k, $v := .Values.fti_cdi.env }}
+          {{- range $k, $v := . }}
             - name: {{ $k }}
               value: {{ $v | quote }}
           {{- end }}
-          {{- range $k, $v := .Values.common.env }}
-            - name: {{ $k }}
-              value: {{ $v | quote }}
           {{- end }}
 ---
 apiVersion: v1

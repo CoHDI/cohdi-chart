@@ -13,14 +13,16 @@ tests:
           tag: 0.4.0
           pullPolicy: Never
       global:
-        fti_cdi:
+        common:
           hostAliases:
             - ip: "111.111.111.111"
               hostnames:
                 - "cdimgr.localdomain"
-          env:
-            CDI_ENDPOINT: "https://cdimgr.localdomain"
-            TENANT_ID: "060ea5a5-46e4-42b4-8d95-70578718d8d0"
+        providers:
+          fti_cdi:
+            config:
+              CDI_ENDPOINT: "https://cdimgr.localdomain"
+              TENANT_ID: "060ea5a5-46e4-42b4-8d95-70578718d8d0"
     documentSelector:
       path: kind
       value: ServiceAccount
@@ -41,14 +43,16 @@ tests:
           tag: 0.4.0
           pullPolicy: Never
       global:
-        fti_cdi:
+        common:
           hostAliases:
             - ip: "111.111.111.111"
               hostnames:
                 - "cdimgr.localdomain"
-          env:
-            CDI_ENDPOINT: "https://cdimgr.localdomain"
-            TENANT_ID: "060ea5a5-46e4-42b4-8d95-70578718d8d0"
+        providers:
+          fti_cdi:
+            config:
+              CDI_ENDPOINT: "https://cdimgr.localdomain"
+              TENANT_ID: "060ea5a5-46e4-42b4-8d95-70578718d8d0"
     documentSelector:
       path: kind
       value: ClusterRoleBinding
@@ -75,14 +79,16 @@ tests:
           tag: 0.4.0
           pullPolicy: Never
       global:
-        fti_cdi:
+        common:
           hostAliases:
             - ip: "111.111.111.111"
               hostnames:
                 - "cdimgr.localdomain"
-          env:
-            CDI_ENDPOINT: "https://cdimgr.localdomain"
-            TENANT_ID: "060ea5a5-46e4-42b4-8d95-70578718d8d0"
+        providers:
+          fti_cdi:
+            config:
+              CDI_ENDPOINT: "https://cdimgr.localdomain"
+              TENANT_ID: "060ea5a5-46e4-42b4-8d95-70578718d8d0"
     documentSelector:
       path: kind
       value: ClusterRole

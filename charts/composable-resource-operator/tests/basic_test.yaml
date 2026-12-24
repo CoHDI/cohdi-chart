@@ -19,11 +19,14 @@ tests:
 
 ---
 suite: cdi-operator secrets checks
-templates:
-  - templates/secret.yaml
 
 tests:
   - it: renders Secret credentials in composable-resource-operator-system
+    templates:
+      - templates/secret-fti-cdi.yaml
+    documentSelector:
+      path: metadata.name
+      value: credentials
     set:
       common:
         name: composable-resource-operator
@@ -32,49 +35,47 @@ tests:
             crt: "dummy-cert"
             key: "dummy-key"
       global:
-        fti_cdi:
-          credentials:
-            username: "user1"
-            password: "pass1"
-            client_id: "client1"
-            client_secret: "secret1"
-            realm: "060ea5a5-46e4-42b4-8d95-70578718d8d0"
-          externalCA:
-            certificate: "dummy-ca"
+        providers:
+          fti_cdi:
+            credentials:
+              username: "user1"
+              password: "pass1"
+              client_id: "client1"
+              client_secret: "secret1"
+              realm: "060ea5a5-46e4-42b4-8d95-70578718d8d0"
+            externalCA:
+              certificate: "dummy-ca"
     asserts:
       - isKind:
           of: Secret
-        documentIndex: 0
       - equal:
           path: metadata.name
           value: credentials
-        documentIndex: 0
       - equal:
           path: metadata.namespace
           value: composable-resource-operator-system
-        documentIndex: 0
       - matchRegex:
           path: stringData.username
           pattern: ".+"
-        documentIndex: 0
       - matchRegex:
           path: stringData.password
           pattern: ".+"
-        documentIndex: 0
       - matchRegex:
           path: stringData.client_id
           pattern: ".+"
-        documentIndex: 0
       - matchRegex:
           path: stringData.client_secret
           pattern: ".+"
-        documentIndex: 0
       - matchRegex:
           path: stringData.realm
           pattern: ".+"
-        documentIndex: 0
 
   - it: renders Secret webhook-server-cert with tls data
+    templates:
+      - templates/secret.yaml
+    documentSelector:
+      path: metadata.name
+      value: webhook-server-cert
     set:
       common:
         name: composable-resource-operator
@@ -83,41 +84,41 @@ tests:
             crt: "dummy-cert"
             key: "dummy-key"
       global:
-        fti_cdi:
-          credentials:
-            username: "user1"
-            password: "pass1"
-            client_id: "client1"
-            client_secret: "secret1"
-            realm: "060ea5a5-46e4-42b4-8d95-70578718d8d0"
-          externalCA:
-            certificate: "dummy-ca"
+        providers:
+          fti_cdi:
+            credentials:
+              username: "user1"
+              password: "pass1"
+              client_id: "client1"
+              client_secret: "secret1"
+              realm: "060ea5a5-46e4-42b4-8d95-70578718d8d0"
+            externalCA:
+              certificate: "dummy-ca"
     asserts:
       - isKind:
           of: Secret
-        documentIndex: 1
       - equal:
           path: metadata.name
           value: webhook-server-cert
-        documentIndex: 1
       - equal:
           path: metadata.namespace
           value: composable-resource-operator-system
-        documentIndex: 1
       - equal:
           path: type
           value: kubernetes.io/tls
-        documentIndex: 1
       - matchRegex:
           path: stringData["tls.crt"]
           pattern: ".+"
-        documentIndex: 1
       - matchRegex:
           path: stringData["tls.key"]
           pattern: ".+"
-        documentIndex: 1
 
   - it: renders Secret external-server-ca-cert with ca.crt
+    templates:
+      - templates/secret-fti-cdi.yaml
+    documentSelector:
+      path: metadata.name
+      value: external-server-ca-cert
     set:
       common:
         name: composable-resource-operator
@@ -126,40 +127,36 @@ tests:
             crt: "dummy-cert"
             key: "dummy-key"
       global:
-        fti_cdi:
-          credentials:
-            username: "user1"
-            password: "pass1"
-            client_id: "client1"
-            client_secret: "secret1"
-            realm: "060ea5a5-46e4-42b4-8d95-70578718d8d0"
-          externalCA:
-            certificate: "dummy-ca"
+        providers:
+          fti_cdi:
+            credentials:
+              username: "user1"
+              password: "pass1"
+              client_id: "client1"
+              client_secret: "secret1"
+              realm: "060ea5a5-46e4-42b4-8d95-70578718d8d0"
+            externalCA:
+              certificate: "dummy-ca"
     asserts:
       - isKind:
           of: Secret
-        documentIndex: 2
       - equal:
           path: metadata.name
           value: external-server-ca-cert
-        documentIndex: 2
       - equal:
           path: metadata.namespace
           value: composable-resource-operator-system
-        documentIndex: 2
       - equal:
           path: type
           value: Opaque
-        documentIndex: 2
       - matchRegex:
           path: stringData["ca.crt"]
           pattern: ".+"
-        documentIndex: 2
 
 ---
 suite: cdi-operator deployment, webhook and daemonset checks
 templates:
-  - templates/generated-manifests-v5.yaml
+  - templates/deployment.yaml
 
 tests:
   - it: renders Deployment composable-resource-operator-controller-manager with critical fields
@@ -171,33 +168,36 @@ tests:
           repository: example/cdi-operator
           tag: 0.4.0
           pullPolicy: Never
-        managerEnv:
-          CDI_PROVIDER_TYPE: "FTI_CDI"
+        env:
           DEVICE_RESOURCE_TYPE: "DRA"
         webhook:
           client:
             caBundle: "dummy-client"
-      fti_cdi:
-        managerEnv:
-          FTI_CDI_API_TYPE: "FM"
-      global:
+      providers:
         fti_cdi:
           env:
-            CDI_ENDPOINT: "https://cdimgr.localdomain"
-            TENANT_ID: "060ea5a5-46e4-42b4-8d95-70578718d8d0"
-            CLUSTER_ID: "test-cluster-uuid"
+            FTI_CDI_API_TYPE: "FM"
+      global:
+        common:
+          provider: fti_cdi
           hostAliases:
             - ip: "111.111.111.111"
               hostnames:
                 - "cdimgr.localdomain"
-          credentials:
-            username: "user1"
-            password: "pass1"
-            client_id: "client1"
-            client_secret: "secret1"
-            realm: "060ea5a5-46e4-42b4-8d95-70578718d8d0"
-          externalCA:
-            certificate: "dummy-ca"
+        providers:
+          fti_cdi:
+            config:
+              CDI_ENDPOINT: "https://cdimgr.localdomain"
+              TENANT_ID: "060ea5a5-46e4-42b4-8d95-70578718d8d0"
+              CLUSTER_ID: "test-cluster-uuid"
+            credentials:
+              username: "user1"
+              password: "pass1"
+              client_id: "client1"
+              client_secret: "secret1"
+              realm: "060ea5a5-46e4-42b4-8d95-70578718d8d0"
+            externalCA:
+              certificate: "dummy-ca"
     documentSelector:
       path: kind
       value: Deployment
@@ -256,7 +256,7 @@ tests:
       common:
         name: composable-resource-operator
       global:
-        fti_cdi:
+        common:
           hostAliases:
             - ip: "111.111.111.111"
               hostnames:
@@ -285,12 +285,12 @@ tests:
           path: spec.template.spec.hostAliases[1].hostnames
           content: "ex3.local"
 
-  - it: omits hostAliases when global.fti_cdi.hostAliases is not set
+  - it: omits hostAliases when global.common.hostAliases is not set
     set:
       common:
         name: composable-resource-operator
       global:
-        fti_cdi:
+        common:
           hostAliases: null
     documentSelector:
       path: kind
@@ -307,13 +307,15 @@ tests:
           client:
             caBundle: "dummy-client"
       global:
-        fti_cdi:
-          env:
-            TENANT_ID: "060ea5a5-46e4-42b4-8d95-70578718d8d0"
+        common:
           hostAliases:
             - ip: "111.111.111.111"
               hostnames:
                 - "cdimgr.localdomain"
+        providers:
+          fti_cdi:
+            config:
+              TENANT_ID: "060ea5a5-46e4-42b4-8d95-70578718d8d0"
     documentSelector:
       path: kind
       value: ValidatingWebhookConfiguration
@@ -508,12 +510,11 @@ tests:
   - it: "renders GPU Operator Role and RoleBinding with overridden namespace"
     set:
       global:
-        common:
-          driver:
-            gpu:
-              nvidia:
-                gpuOperator:
-                  namespace: nvidia-gpu-operator
+        devices:
+          gpu:
+            nvidia:
+              gpuOperator:
+                namespace: nvidia-gpu-operator
     documentSelector:
       path: metadata.name
       value: composable-resource-operator-gpu-operator-role
@@ -527,12 +528,11 @@ tests:
   - it: "renders GPU Operator RoleBinding with overridden namespace"
     set:
       global:
-        common:
-          driver:
-            gpu:
-              nvidia:
-                gpuOperator:
-                  namespace: nvidia-gpu-operator
+        devices:
+          gpu:
+            nvidia:
+              gpuOperator:
+                namespace: nvidia-gpu-operator
     documentSelector:
       path: metadata.name
       value: composable-resource-operator-gpu-operator-rolebinding
@@ -546,7 +546,7 @@ tests:
 ---
 suite: cdi-operator deployPrivilegedAgent toggle
 templates:
-  - templates/generated-manifests-v5.yaml
+  - templates/deployment.yaml
 
 tests:
   - it: does not render cro-node-agent DaemonSet by default
@@ -557,20 +557,21 @@ tests:
           client:
             caBundle: "dummy-client"
       global:
+        devices:
+          gpu:
+            nvidia:
+              gpuOperator:
+                namespace: gpu-operator
         common:
-          driver:
-            gpu:
-              nvidia:
-                gpuOperator:
-                  namespace: gpu-operator
-        fti_cdi:
-          env:
-            TENANT_ID: "060ea5a5-46e4-42b4-8d95-70578718d8d0"
-            CLUSTER_ID: "test-cluster-uuid"
           hostAliases:
             - ip: "111.111.111.111"
               hostnames:
                 - "cdimgr.localdomain"
+        providers:
+          fti_cdi:
+            config:
+              TENANT_ID: "060ea5a5-46e4-42b4-8d95-70578718d8d0"
+              CLUSTER_ID: "test-cluster-uuid"
     asserts:
       - notMatchRegex:
           path: metadata.name
@@ -586,20 +587,21 @@ tests:
           client:
             caBundle: "dummy-client"
       global:
+        devices:
+          gpu:
+            nvidia:
+              gpuOperator:
+                namespace: gpu-operator
         common:
-          driver:
-            gpu:
-              nvidia:
-                gpuOperator:
-                  namespace: gpu-operator
-        fti_cdi:
-          env:
-            TENANT_ID: "060ea5a5-46e4-42b4-8d95-70578718d8d0"
-            CLUSTER_ID: "test-cluster-uuid"
           hostAliases:
             - ip: "111.111.111.111"
               hostnames:
                 - "cdimgr.localdomain"
+        providers:
+          fti_cdi:
+            config:
+              TENANT_ID: "060ea5a5-46e4-42b4-8d95-70578718d8d0"
+              CLUSTER_ID: "test-cluster-uuid"
     asserts:
       - notMatchRegex:
           path: metadata.name
@@ -615,20 +617,21 @@ tests:
           client:
             caBundle: "dummy-client"
       global:
+        devices:
+          gpu:
+            nvidia:
+              gpuOperator:
+                namespace: gpu-operator
         common:
-          driver:
-            gpu:
-              nvidia:
-                gpuOperator:
-                  namespace: gpu-operator
-        fti_cdi:
-          env:
-            TENANT_ID: "060ea5a5-46e4-42b4-8d95-70578718d8d0"
-            CLUSTER_ID: "test-cluster-uuid"
           hostAliases:
             - ip: "111.111.111.111"
               hostnames:
                 - "cdimgr.localdomain"
+        providers:
+          fti_cdi:
+            config:
+              TENANT_ID: "060ea5a5-46e4-42b4-8d95-70578718d8d0"
+              CLUSTER_ID: "test-cluster-uuid"
     documentSelector:
       path: kind
       value: DaemonSet

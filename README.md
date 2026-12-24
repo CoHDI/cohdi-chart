@@ -198,8 +198,11 @@ The main chart values.yaml file may follow the structure below. Optional section
 global:          # (1) Common settings for all components
   common:
     ...
-  fti_cdi:       # FSAS PRIMERGY CDI settings (Optional)
+  devices:
     ...
+  providers:
+    fti_cdi:     # FSAS PRIMERGY CDI settings
+      ...
 composable-dra-driver:           # (2) composable-dra-driver settings (Optional)
   ...
 composable-resource-operator:    # (3) composable-resource-operator settings
@@ -214,7 +217,9 @@ The sections have the following purpose:
 
 * `global.common` contains settings shared by all components, including the
   GPU definitions and the fabric ID range.
-* `fti_cdi` (optional) contains the common FSAS PRIMERGY CDI settings.
+* `global.devices` contains device-specific settings.
+* `global.providers.fti_cdi` contains the common FSAS PRIMERGY CDI settings.
+  Set `CDI_ENDPOINT`, `CLUSTER_ID`, and `TENANT_ID` under `global.providers.fti_cdi.config`.
 * `composable-dra-driver` (optional) contains values used to override settings of the composable-dra-driver subchart.
 * `composable-resource-operator` contains values used to override settings of the composable-resource-operator subchart.
 * `dynamic-device-scaler` (optional) contains values used to override settings of the dynamic-device-scaler subchart.
@@ -239,9 +244,10 @@ composable-resource-operator:
           -----BEGIN PRIVATE KEY-----
           <private_key>
           -----END PRIVATE KEY-----
-    managerEnv:
+    env:
       DEVICE_RESOURCE_TYPE: "DRA"
-      CDI_PROVIDER_TYPE: "FTI_CDI"
+      NVIDIA_GPU_OPERATOR_DRIVER_IMAGE_REPOSITORY_ALLOWLIST: "nvcr.io/nvidia/driver,registry.suse.com/third-party/nvidia/driver"
+      NVIDIA_DRA_DRIVER_KUBELET_PLUGIN_IMAGE_REPOSITORY_ALLOWLIST: "registry.k8s.io/dra-driver-nvidia/dra-driver-nvidia-gpu,nvcr.io/nvidia/dra-driver-nvidia-gpu"
 ```
 
 After updating the main `values.yaml` file, use it when installing or
@@ -258,6 +264,12 @@ Below is a list of items that should be updated in the main `values.yaml` file.
 | (Vendor-independent parameters) |                                            |      |                                          |
 | `deviceInfo`                    | Definition information for each device     | *7   |                                          |
 | `fabricIdRange`                 | CDI Fabric ID Range                        | *7   | `"[0]"`                                  |
+| `global.common.provider`        | CDI provider                               | *4   | `fti_cdi`                                |
+| `global.common.hostAliases[].ip` | IP address for the host alias             | *4   | `198.51.100.2`                           |
+| `global.common.hostAliases[].hostnames` | Hostnames for the IP address       | *4   | `host.example.com`                       |
+| (NVIDIA parameters under `global.devices.gpu.nvidia`) |                    |      |                                          |
+| `gpuOperator.namespace`         | NVIDIA GPU Operator namespace              | *4   | `gpu-operator`                           |
+| `draDriver.namespace`           | NVIDIA DRA driver namespace                | *4   | `dra-driver-nvidia-gpu`                  |
 | (Vendor-dependent parameters [fti_cdi]) |                                    |      |                                          |
 | `username`                      | Tenant administrator username              | *2   | `"username"`                             |
 | `password`                      | Tenant administrator password              | *2   | `"password"`                             |
@@ -268,8 +280,6 @@ Below is a list of items that should be updated in the main `values.yaml` file.
 | `CLUSTER_ID`                    | Cluster UUID                               | *6   | `""`                                     |
 | `TENANT_ID`                     | Tenant UUID                                | *2   | `"00000000-0000-0000-0000-000000000000"` |
 | `certificate`                   | PEM-encoded CA certificate for validating FSAS PRIMERGY CDI's API server | *1   |            |
-| `ip`                            | FSAS's PRIMERGY CDI management IP address  | *1   | `198.51.100.2`                           |
-| `hostnames`                     | FSAS's PRIMERGY CDI admin hostname         | *1   | `cdimgr.localdomain`                     |
 
 ### `values.yaml` for composable-dra-driver
 
@@ -294,7 +304,8 @@ Below is a list of items that should be updated in the main `values.yaml` file.
 | `crt`                           | TLS crt                                    | *3   |                                          |
 | `key`                           | TLS key                                    | *3   |                                          |
 | `DEVICE_RESOURCE_TYPE`          | Device resource type                       | *5   | `"DRA"`                                  |
-| `CDI_PROVIDER_TYPE`             | CDI provider type                          | *5   | `"FTI_CDI"`                              |
+| `NVIDIA_GPU_OPERATOR_DRIVER_IMAGE_REPOSITORY_ALLOWLIST` | Allowed GPU driver image repositories | *4 | `nvcr.io/nvidia/driver,registry.suse.com/third-party/nvidia/driver` |
+| `NVIDIA_DRA_DRIVER_KUBELET_PLUGIN_IMAGE_REPOSITORY_ALLOWLIST` | Allowed kubelet plugin image repositories | *4 | `registry.k8s.io/dra-driver-nvidia/dra-driver-nvidia-gpu,nvcr.io/nvidia/dra-driver-nvidia-gpu` |
 | (Vendor-dependent parameters [fti_cdi]) |                                    |      |                                          |
 | `FTI_CDI_API_TYPE`              | FSAS's PRIMERGY CDI API type               | *5   | `"FM"`                                   |
 
@@ -429,10 +440,11 @@ On RHOCP, `fti_cdi` requires additional parameters:
   - USE_CM: "true"
   ```yaml
   composable-dra-driver:
-    fti_cdi:
-      env:
-        USE_CAPI_BMH: "true"
-        USE_CM: "true"
+    providers:
+      fti_cdi:
+        env:
+          USE_CAPI_BMH: "true"
+          USE_CM: "true"
   ```
 
 - For composable-resource-operator:
@@ -440,9 +452,10 @@ On RHOCP, `fti_cdi` requires additional parameters:
 
   ```yaml
   composable-resource-operator:
-    fti_cdi:
-      managerEnv:
-        FTI_CDI_API_TYPE: "CM"
+    providers:
+      fti_cdi:
+        env:
+          FTI_CDI_API_TYPE: "CM"
   ```
 These settings are required only on RHOCP.
 

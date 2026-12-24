@@ -13,12 +13,12 @@ tests:
           tag: 0.4.0
           pullPolicy: Never
 
-      global.fti_cdi.hostAliases:
+      global.common.hostAliases:
         - ip: "111.111.111.111"
           hostnames:
             - "cdimgr.localdomain"
-      global.fti_cdi.env.CDI_ENDPOINT: "https://cdimgr.localdomain"
-      global.fti_cdi.env.TENANT_ID: "060ea5a5-46e4-42b4-8d95-70578718d8d0"
+      global.providers.fti_cdi.config.CDI_ENDPOINT: "https://cdimgr.localdomain"
+      global.providers.fti_cdi.config.TENANT_ID: "060ea5a5-46e4-42b4-8d95-70578718d8d0"
     documentSelector:
       path: kind
       value: Deployment
@@ -36,12 +36,12 @@ tests:
           repository: example/cdi-dra
           tag: 0.4.0
           pullPolicy: Never
-      global.fti_cdi.hostAliases:
+      global.common.hostAliases:
         - ip: "111.111.111.111"
           hostnames:
             - "cdimgr.localdomain"
-      global.fti_cdi.env.CDI_ENDPOINT: "https://cdimgr.localdomain"
-      global.fti_cdi.env.TENANT_ID: "060ea5a5-46e4-42b4-8d95-70578718d8d0"
+      global.providers.fti_cdi.config.CDI_ENDPOINT: "https://cdimgr.localdomain"
+      global.providers.fti_cdi.config.TENANT_ID: "060ea5a5-46e4-42b4-8d95-70578718d8d0"
     documentSelector:
       path: kind
       value: Deployment
@@ -56,14 +56,14 @@ tests:
   - it: should include env vars from fti_cdi
     set:
       common.name: cdi-dra
-      global.fti_cdi.hostAliases:
+      global.common.hostAliases:
         - ip: "111.111.111.111"
           hostnames:
             - "cdimgr.localdomain"
-      global.fti_cdi.env.CDI_ENDPOINT: "https://cdimgr.localdomain"
-      global.fti_cdi.env.CLUSTER_ID: "test-cluster-uuid"
-      global.fti_cdi.env.TENANT_ID: "060ea5a5-46e4-42b4-8d95-70578718d8d0"
-      fti_cdi.env.USE_CAPI_BMH: "true"
+      global.providers.fti_cdi.config.CDI_ENDPOINT: "https://cdimgr.localdomain"
+      global.providers.fti_cdi.config.CLUSTER_ID: "test-cluster-uuid"
+      global.providers.fti_cdi.config.TENANT_ID: "060ea5a5-46e4-42b4-8d95-70578718d8d0"
+      providers.fti_cdi.env.USE_CAPI_BMH: "true"
     documentSelector:
       path: kind
       value: Deployment
@@ -120,7 +120,7 @@ tests:
   - it: test hostAliases, multiple hostnames
     set:
       global:
-        fti_cdi:
+        common:
           hostAliases:
             - ip: "111.111.111.111"
               hostnames:
@@ -141,7 +141,7 @@ tests:
           content: "ex2.local"
   - it: test multiple hostAliases
     set:
-      global.fti_cdi.hostAliases:
+      global.common.hostAliases:
         - ip: "111.111.111.111"
           hostnames:
             - "ex1.local"
@@ -164,10 +164,10 @@ tests:
       - contains:
           path: spec.template.spec.hostAliases[1].hostnames
           content: "ex2.local"
-  - it: omits hostAliases when global.fti_cdi.hostAliases is not set
+  - it: omits hostAliases when global.common.hostAliases is not set
     set:
       global:
-        fti_cdi:
+        common:
           hostAliases: null
     documentSelector:
       path: kind

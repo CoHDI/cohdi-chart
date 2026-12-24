@@ -278,6 +278,9 @@ rules:
   resources: ["resourceslices"]
   verbs: ["get","list","watch"]
 - apiGroups: ["resource.k8s.io"]
+  resources: ["resourceclaims"]
+  verbs: ["list"]
+- apiGroups: ["resource.k8s.io"]
   resources: ["devicetaintrules"]
   verbs: ["create", "delete", "get","list","watch"]
 ---
@@ -407,7 +410,7 @@ spec:
         kubectl.kubernetes.io/default-container: manager
     spec:
       serviceAccountName: composable-resource-operator-controller-manager
-      {{- with .Values.global.fti_cdi.hostAliases }}
+      {{- with .Values.global.common.hostAliases }}
       hostAliases: {{- toYaml . | nindent 8 }}
       {{- end }}
       terminationGracePeriodSeconds: 10
@@ -440,24 +443,33 @@ spec:
           - --leader-elect
           - --health-probe-bind-address=:8081
         env:
-{{- range $k, $v := .Values.fti_cdi.managerEnv }}
-        - name: {{ $k }}
-          value: {{ $v | quote }}
+{{- $env := mergeOverwrite (dict) (.Values.common.env | default dict) }}
+{{- if eq .Values.global.common.provider "fti_cdi" }}
+  {{- with .Values.global.providers.fti_cdi.config }}
+    {{- $_ := set $env "FTI_CDI_ENDPOINT" .CDI_ENDPOINT }}
+    {{- $_ := set $env "FTI_CDI_TENANT_ID" .TENANT_ID }}
+    {{- if hasKey . "CLUSTER_ID" }}
+      {{- $_ := set $env "FTI_CDI_CLUSTER_ID" .CLUSTER_ID }}
+    {{- end }}
+  {{- end }}
 {{- end }}
-{{- range $k, $v := .Values.common.managerEnv }}
-        - name: {{ $k }}
-          value: {{ $v | quote }}
-{{- end }}
+{{- $env = mergeOverwrite $env
+    ((index (.Values.providers | default dict) .Values.global.common.provider | default dict).env | default dict) }}
+        - name: CDI_PROVIDER_TYPE
+          value: {{ .Values.global.common.provider | upper | quote }}
+{{- if eq .Values.global.common.provider "fti_cdi" }}
         - name: SSL_CERT_FILE
           value: "/etc/ssl/certs/custom-ca/ca.crt"
-        - name: FTI_CDI_TENANT_ID
-          value: {{ .Values.global.fti_cdi.env.TENANT_ID | quote }}
-        - name: FTI_CDI_CLUSTER_ID
-          value: {{ .Values.global.fti_cdi.env.CLUSTER_ID | quote }}
-        - name: FTI_CDI_ENDPOINT
-          value: {{ .Values.global.fti_cdi.env.CDI_ENDPOINT | quote }}
+{{- $env = omit $env "SSL_CERT_FILE" }}
+{{- end }}
         - name: NVIDIA_GPU_OPERATOR_NAMESPACE
-          value: {{ .Values.global.common.driver.gpu.nvidia.gpuOperator.namespace | quote }}
+          value: {{ .Values.global.devices.gpu.nvidia.gpuOperator.namespace | quote }}
+        - name: NVIDIA_DRA_DRIVER_NAMESPACE
+          value: {{ .Values.global.devices.gpu.nvidia.draDriver.namespace | quote }}
+{{- range $k, $v := omit $env "CDI_PROVIDER_TYPE" "NVIDIA_GPU_OPERATOR_NAMESPACE" "NVIDIA_DRA_DRIVER_NAMESPACE" }}
+        - name: {{ $k }}
+          value: {{ $v | quote }}
+{{- end }}
         ports:
         - name: webhook-server
           containerPort: 9443
@@ -485,18 +497,22 @@ spec:
         - name: cert
           mountPath: /tmp/k8s-webhook-server/serving-certs
           readOnly: true
+{{- if eq .Values.global.common.provider "fti_cdi" }}
         - name: custom-ca-certs
           mountPath: /etc/ssl/certs/custom-ca
           readOnly: true
+{{- end }}
       volumes:
       - name: cert
         secret:
           secretName: webhook-server-cert
           defaultMode: 420
+{{- if eq .Values.global.common.provider "fti_cdi" }}
       - name: custom-ca-certs
         secret:
           secretName: external-server-ca-cert
           defaultMode: 420
+{{- end }}
 ---
 # ValidatingWebhookConfiguration
 apiVersion: admissionregistration.k8s.io/v1
@@ -572,10 +588,12 @@ rules:
   - apiGroups: [""]
     resources: ["pods/exec"]
     verbs: ["create"]
+{{- if eq .Values.global.common.provider "fti_cdi" }}
   - apiGroups: [""]
     resources: ["secrets"]
     resourceNames: ["credentials"]
     verbs: ["get"]
+{{- end }}
 ---
 # RoleBinding for common operations
 apiVersion: rbac.authorization.k8s.io/v1
@@ -597,7 +615,7 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
   name: {{ .Values.common.name }}-nvidia-dra-driver-role
-  namespace: dra-driver-nvidia-gpu
+  namespace: {{ .Values.global.devices.gpu.nvidia.draDriver.namespace }}
 rules:
   - apiGroups: [""]
     resources: ["pods"]
@@ -614,7 +632,7 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
   name: {{ .Values.common.name }}-nvidia-dra-driver-rolebinding
-  namespace: dra-driver-nvidia-gpu
+  namespace: {{ .Values.global.devices.gpu.nvidia.draDriver.namespace }}
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
@@ -629,7 +647,7 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
   name: {{ .Values.common.name }}-gpu-operator-role
-  namespace: {{ .Values.global.common.driver.gpu.nvidia.gpuOperator.namespace }}
+  namespace: {{ .Values.global.devices.gpu.nvidia.gpuOperator.namespace }}
 rules:
   - apiGroups: [""]
     resources: ["pods/exec"]
@@ -646,7 +664,7 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
   name: {{ .Values.common.name }}-gpu-operator-rolebinding
-  namespace: {{ .Values.global.common.driver.gpu.nvidia.gpuOperator.namespace }}
+  namespace: {{ .Values.global.devices.gpu.nvidia.gpuOperator.namespace }}
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
